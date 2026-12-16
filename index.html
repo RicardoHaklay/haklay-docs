@@ -1,115 +1,79 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Haklay API Docs</title>
-
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;700&display=swap');
-
-    body {
-      margin: 0;
-      padding: 0;
-      font-family: 'Noto Sans', sans-serif !important;
-      background-color: #fff;
-    }
-
-    /* HEADER */
-    #haklay-header {
-      background-color: #0F2132;
-      padding: 20px 0;
-      text-align: center;
-      position: sticky;
-      top: 0;
-      z-index: 1000;
-    }
-    #haklay-header img { max-height: 45px; }
-
-    /* CONTAINER DA DESCRIÇÃO MANUAL */
-    .intro-container {
-      max-width: 800px;
-      margin: 40px auto 0 300px; /* Alinhado para não bater na sidebar */
-      padding: 0 40px;
-      color: #0F2132;
-    }
-    .intro-container h2 { 
-      color: #0F2132; 
-      border-left: 5px solid #E8BA38; 
-      padding-left: 15px;
-      margin-bottom: 20px;
-    }
-    .intro-container p { font-size: 16px; line-height: 1.6; }
-    .intro-container ul { list-style: none; padding: 0; }
-    .intro-container li { margin-bottom: 10px; }
-    .intro-container li strong { color: #E8BA38; }
-
-    /* TRADUÇÃO DA SIDEBAR */
-    .sidebar-group-item[data-id="introduction"] .sidebar-group-item__label {
-      display: none !important;
-    }
-    .sidebar-group-item[data-id="introduction"]::after {
-      content: "Introdução";
-      padding-left: 12px;
-      font-size: 14px;
-    }
-
-    .scalar-app header { display: none !important; }
-
-    /* Ajuste responsivo para a descrição */
-    @media (max-width: 1000px) {
-      .intro-container { margin-left: auto; padding: 20px; }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Haklay API</title>
+<meta name="description" content="APIs Haklay para avaliação de risco de crédito rural: Score de Crédito e Consulta de CPR.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root { --navy: #0E2132; --gold: #E7B838; --terracota: #9D4921; --bg: #FBFAF9; --muted: #5f6873; --border: #e4e1db; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: #1c1c1c; font-family: "Noto Sans", sans-serif; line-height: 1.6; }
+.topo { background: var(--navy); border-bottom: 3px solid var(--gold); }
+.topo .in { max-width: 1120px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 24px; }
+.topo img { height: 26px; display: block; }
+.topo nav { margin-left: auto; display: flex; gap: 22px; }
+.topo nav a { color: rgba(255,255,255,.78); text-decoration: none; font-size: 14px; font-weight: 500; }
+.topo nav a:hover { color: var(--gold); }
+.hero { background: var(--navy); color: #fff; position: relative; overflow: hidden; }
+.hero .in { max-width: 1120px; margin: 0 auto; padding: 76px 24px 120px; position: relative; z-index: 1; }
+.kicker { color: var(--gold); text-transform: uppercase; letter-spacing: 3px; font-size: 12.5px; font-weight: 600; }
+h1 { font-size: clamp(32px, 4.6vw, 48px); line-height: 1.1; margin: 12px 0 16px; letter-spacing: -.5px; max-width: 760px; }
+.lead { font-size: 18px; color: rgba(255,255,255,.8); max-width: 640px; margin: 0; }
+.arco { position: absolute; right: -180px; top: -140px; width: 620px; height: 620px; border-radius: 50%; border: 1px solid rgba(231,184,56,.16); }
+.produtos { max-width: 1120px; margin: -72px auto 0; padding: 0 24px 72px; display: grid; grid-template-columns: 1fr 1fr; gap: 22px; position: relative; z-index: 2; }
+.produto { background: #fff; border: 1px solid var(--border); border-top: 3px solid var(--gold); border-radius: 4px; padding: 30px;
+  text-decoration: none; color: inherit; display: flex; flex-direction: column; transition: transform .15s, box-shadow .15s; }
+.produto:hover { transform: translateY(-3px); box-shadow: 0 14px 34px rgba(14,33,50,.12); }
+.produto .tag { font-size: 12px; text-transform: uppercase; letter-spacing: 2px; color: var(--terracota); font-weight: 700; }
+.produto h2 { margin: 6px 0 10px; color: var(--navy); font-size: 25px; }
+.produto p { margin: 0 0 18px; color: var(--muted); }
+.produto ul { margin: 0 0 22px; padding-left: 18px; color: #333; font-size: 15px; }
+.produto .ir { margin-top: auto; color: var(--terracota); font-weight: 600; }
+.produto .novo { display: inline-block; margin-left: 8px; font-size: 11px; background: var(--gold); color: var(--navy); padding: 2px 8px; border-radius: 999px; vertical-align: middle; letter-spacing: 1px; }
+footer { background: var(--navy); color: rgba(255,255,255,.65); font-size: 13.5px; }
+footer .in { max-width: 1120px; margin: 0 auto; padding: 26px 24px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+footer a { color: var(--gold); text-decoration: none; }
+@media (max-width: 820px) { .produtos { grid-template-columns: 1fr; } .hero .in { padding: 48px 16px 110px; } .produtos { padding: 0 16px 48px; } }
+@media (prefers-reduced-motion: reduce) { .produto { transition: none; } }
+</style>
 </head>
-
 <body>
-  <div id="haklay-header">
-    <img id="logo-img" alt="Haklay Logo" src="haklay_logo_branco.png">
-  </div>
+<header class="topo"><div class="in">
+  <a href="index.html"><img src="haklay_logo_branco.png" alt="Haklay"></a>
+  <nav><a href="score.html">Score de Crédito</a><a href="cpr.html">Consulta de CPR</a></nav>
+</div></header>
 
-  <div class="intro-container">
-    <h2>Plataforma de Soluções para Avaliação de Risco de Crédito Rural</h2>
-    <p>A Haklay API avalia o crédito do produtor rural para financiadores (bancos, fundos, cooperativas, revendas, seguradoras)</p>
-    <ul>
-      <li><strong>• Score de Crédito:</strong> Avaliação de risco para crédito rural com Score do produtor + mapa de análise.</li>
-      <li><strong>• IArys:</strong> Análise qualitativa baseada em Inteligência Artificial.</li>
-    </ul>
-  </div>
+<div class="hero"><div class="arco"></div><div class="in">
+  <div class="kicker">Haklay API</div>
+  <h1>Dados e inteligência para avaliar o risco do crédito rural.</h1>
+  <p class="lead">APIs para bancos, fundos, cooperativas, revendas e seguradoras integrarem a análise
+    do produtor rural diretamente aos seus sistemas.</p>
+</div></div>
 
-  <script
-    id="api-reference"
-    data-url="https://haklay-api-441658416213.us-central1.run.app/openapi.json"
-  ></script>
+<div class="produtos">
+  <a class="produto" href="score.html">
+    <span class="tag">Score</span>
+    <h2>Score de Crédito</h2>
+    <p>Avaliação de risco para crédito rural com o Score do produtor e o mapa de análise por imóvel (CAR).</p>
+    <ul><li>Score geral, comportamental, jurídico, ambiental e agronômico</li><li>IArys: análise qualitativa com inteligência artificial</li></ul>
+    <span class="ir">Ver documentação →</span>
+  </a>
+  <a class="produto" href="cpr.html">
+    <span class="tag">CPR <span class="novo">NOVO</span></span>
+    <h2>Consulta de CPR</h2>
+    <p>Exposição em Cédulas de Produto Rural de um CPF ou CNPJ, com dados de registradora autorizada pelo Banco Central, em uma única chamada.</p>
+    <ul><li>Resumo pronto: quantidades, valores a vencer e vencidos, próximo vencimento</li><li>Produtos, safras, áreas e garantias de cada cédula</li></ul>
+    <span class="ir">Ver documentação →</span>
+  </a>
+</div>
 
- <script>
-    const configuration = {
-      theme: 'light',
-      showTestRequest: true,
-      // Força o Scalar a abrir o gerenciador de autenticação nos endpoints protegidos
-      authentication: {
-        preferredSecurityScheme: 'OAuth2PasswordBearer',
-      },
-      servers: [{ url: 'https://haklay-api-441658416213.us-central1.run.app' }],
-      customCss: `
-          :root {
-            --scalar-font: 'Noto Sans', sans-serif !important;
-            --scalar-color-1: #0F2132 !important;
-            --scalar-color-accent: #E8BA38 !important;
-            --scalar-button-1: #E8BA38 !important;
-            --scalar-color-get: #E8BA38 !important;
-            --scalar-background-get: rgba(232, 186, 56, 0.1) !important;
-          }
-          .p-method-get, .method-get, [data-method="get"] { color: #E8BA38 !important; }
-          .scalar-api-reference .method-get { color: #E8BA38 !important; }
-          .endpoint-path { color: #E8BA38 !important; }
-          .scalar-api-reference .code-block, .scalar-api-reference .curl { color: #E8BA38 !important; }
-          .section-header { display: none; } 
-      `
-    }
-    document.getElementById('api-reference').dataset.configuration = JSON.stringify(configuration);
-  </script>
-  
-  <script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"></script>
+<footer><div class="in">
+  <span>© Haklay · Plataforma de soluções para avaliação de risco de crédito rural</span>
+  <a href="https://www.haklay.com.br">www.haklay.com.br</a>
+</div></footer>
 </body>
 </html>

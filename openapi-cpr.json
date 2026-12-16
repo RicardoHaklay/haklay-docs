@@ -1,0 +1,1592 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "API Haklay — Consulta de CPR",
+    "description": "\nConsulta da **exposição em CPR** (Cédula de Produto Rural) de um CPF ou CNPJ, com dados de\n**registradora autorizada pelo Banco Central**.\n\n**Como usar**\n1. Obtenha um token em `POST /oauth/v1/token` com o seu `client_id` e `client_secret` (Basic Auth).\n2. Chame `GET /cpr/v1/emitentes/{cpfCnpj}/cprs` com `Authorization: Bearer <token>`.\n\nPara testar aqui mesmo: clique em **Authorize**, informe `client_id` e `client_secret` e use\n**Try it out**. Credenciais de **sandbox** devolvem dados fictícios (sem custo); de **produção**,\nconsultam a registradora.\n\nDocumentação completa: [api.haklay.com.br](https://api.haklay.com.br) · Versão 0.9.0 (prévia).\n",
+    "contact": {
+      "name": "Haklay",
+      "url": "https://www.haklay.com.br/"
+    },
+    "version": "0.9.0"
+  },
+  "servers": [
+    {
+      "url": "https://cpr-api.haklay.com.br",
+      "description": "Haklay"
+    }
+  ],
+  "paths": {
+    "/oauth/v1/token": {
+      "post": {
+        "tags": [
+          "Autenticação"
+        ],
+        "summary": "Obter token de acesso",
+        "description": "Envie `client_id:client_secret` em **Basic Auth** (recomendado) ou nos campos do formulário.\nO token vale 1 hora; reutilize-o até perto do vencimento.",
+        "operationId": "obter_token_oauth_v1_token_post",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_obter_token_oauth_v1_token_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Token"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaErro"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBasic": []
+          }
+        ]
+      }
+    },
+    "/oauth/v1/revoke": {
+      "post": {
+        "tags": [
+          "Autenticação"
+        ],
+        "summary": "Revogar um token",
+        "description": "Mesma autenticação do endpoint de token. Responde 200 mesmo se o token já estiver vencido.",
+        "operationId": "revogar_token_oauth_v1_revoke_post",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_revogar_token_oauth_v1_revoke_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Token revogado (ou já inválido)",
+            "content": {
+              "application/json": {
+                "schema": {},
+                "example": {}
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaErro"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBasic": []
+          }
+        ]
+      }
+    },
+    "/cpr/v1/emitentes/{cpfCnpj}/cprs": {
+      "get": {
+        "tags": [
+          "CPR"
+        ],
+        "summary": "Consultar as CPRs de um CPF ou CNPJ",
+        "description": "Devolve as CPRs em que o documento aparece como emitente ou coemitente, registradas em registradora autorizada.\n\n- Emitente sem CPR → **200** com `cprs: []` e resumo zerado.\n- Registradora indisponível → **502** (`HKL-502-01`); pode repetir a chamada em seguida.\n- No **sandbox**: `123.456.789-09` traz o exemplo da documentação; `11.222.333/0001-81` não tem CPR;\n  documento terminado em `00` simula registradora indisponível.",
+        "operationId": "consultar_cprs_cpr_v1_emitentes__cpfCnpj__cprs_get",
+        "security": [
+          {
+            "OAuth2 (client credentials)": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cpfCnpj",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "CPF (11) ou CNPJ (14, inclusive alfanumérico). Envie sem máscara (a máscara é aceita, mas a barra do CNPJ precisa ser codificada como %2F).",
+              "examples": [
+                "12345678909"
+              ],
+              "title": "Cpfcnpj"
+            },
+            "description": "CPF (11) ou CNPJ (14, inclusive alfanumérico). Envie sem máscara (a máscara é aceita, mas a barra do CNPJ precisa ser codificada como %2F)."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "a_vencer",
+                    "vencida"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtra pela situação. Padrão: todas.",
+              "title": "Status"
+            },
+            "description": "Filtra pela situação. Padrão: todas."
+          },
+          {
+            "name": "pagina",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Página desejada, começando em 1.",
+              "default": 1,
+              "title": "Pagina"
+            },
+            "description": "Página desejada, começando em 1."
+          },
+          {
+            "name": "tamanhoPagina",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "description": "CPRs por página (1 a 100).",
+              "default": 50,
+              "title": "Tamanhopagina"
+            },
+            "description": "CPRs por página (1 a 100)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaCprs"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "CPF/CNPJ inválido (HKL-400-01) ou parâmetro inválido (HKL-400-02)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaErro"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token ausente, inválido, revogado (HKL-401-01) ou expirado (HKL-401-02)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaErro"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem o escopo cpr.consulta ou contrato inativo (HKL-403-01)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaErro"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite de chamadas excedido (HKL-429-01) — veja Retry-After",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaErro"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Registradora indisponível no momento (HKL-502-01)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaErro"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/status": {
+      "get": {
+        "tags": [
+          "Status"
+        ],
+        "summary": "Situação do serviço",
+        "description": "Não exige autenticação.",
+        "operationId": "status_servico_v1_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Status"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Area": {
+        "properties": {
+          "matricula": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matricula"
+          },
+          "cartorio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cartorio"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          }
+        },
+        "type": "object",
+        "title": "Area"
+      },
+      "Body_obter_token_oauth_v1_token_post": {
+        "properties": {
+          "grant_type": {
+            "type": "string",
+            "title": "Grant Type",
+            "examples": [
+              "client_credentials"
+            ]
+          },
+          "scope": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope",
+            "examples": [
+              "cpr.consulta"
+            ]
+          },
+          "client_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Id",
+            "description": "Alternativa ao Basic Auth"
+          },
+          "client_secret": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Secret",
+            "description": "Alternativa ao Basic Auth"
+          }
+        },
+        "type": "object",
+        "required": [
+          "grant_type"
+        ],
+        "title": "Body_obter_token_oauth_v1_token_post"
+      },
+      "Body_revogar_token_oauth_v1_revoke_post": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "title": "Token"
+          },
+          "client_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Id"
+          },
+          "client_secret": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Secret"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "title": "Body_revogar_token_oauth_v1_revoke_post"
+      },
+      "CPR": {
+        "properties": {
+          "codigoIdentificacaoCPR": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Codigoidentificacaocpr"
+          },
+          "tipoCPR": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipocpr",
+            "description": "FISICA ou FINANCEIRA (domínio a confirmar)."
+          },
+          "statusCPR": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statuscpr",
+            "description": "1 = a vencer, 2 = vencida."
+          },
+          "statusCerc": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statuscerc"
+          },
+          "emissores": {
+            "items": {
+              "$ref": "#/components/schemas/Emissor"
+            },
+            "type": "array",
+            "title": "Emissores",
+            "default": []
+          },
+          "dataVencimento": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Datavencimento"
+          },
+          "dataRegistro": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataregistro"
+          },
+          "dataEmissao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataemissao"
+          },
+          "eventos": {
+            "items": {
+              "$ref": "#/components/schemas/Evento"
+            },
+            "type": "array",
+            "title": "Eventos",
+            "default": []
+          },
+          "formaPagamento": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Formapagamento"
+          },
+          "dataInicioPagamento": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Datainiciopagamento"
+          },
+          "prazoDocumento": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prazodocumento"
+          },
+          "localEntregaCPR": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Localentregacpr"
+          },
+          "uf": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uf"
+          },
+          "codMunicipio": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Codmunicipio",
+            "description": "Código IBGE do município."
+          },
+          "produtos": {
+            "items": {
+              "$ref": "#/components/schemas/Produto"
+            },
+            "type": "array",
+            "title": "Produtos",
+            "default": []
+          },
+          "garantias": {
+            "items": {
+              "$ref": "#/components/schemas/Garantia"
+            },
+            "type": "array",
+            "title": "Garantias",
+            "default": []
+          },
+          "indexador": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Indexador"
+          },
+          "descIndice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descindice"
+          },
+          "criterioCalculoJuros": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Criteriocalculojuros"
+          },
+          "valorEmissao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valoremissao",
+            "description": "Valor de emissão como informado pela registradora (ponto decimal)."
+          },
+          "origem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origem"
+          },
+          "codigoMoeda": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Codigomoeda"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "title": "CPR",
+        "description": "Objeto da CPR como registrado na registradora (campos preservados)."
+      },
+      "Emissor": {
+        "properties": {
+          "cpfCnpjEmitenteCPR": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cpfcnpjemitentecpr"
+          },
+          "razaoSocial": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Razaosocial"
+          }
+        },
+        "type": "object",
+        "title": "Emissor"
+      },
+      "Emitente": {
+        "properties": {
+          "documento": {
+            "type": "string",
+            "title": "Documento",
+            "description": "CPF (11) ou CNPJ (14), sem máscara."
+          },
+          "tipoDocumento": {
+            "type": "string",
+            "enum": [
+              "CPF",
+              "CNPJ"
+            ],
+            "title": "Tipodocumento"
+          },
+          "nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nome",
+            "description": "Nome ou razão social como registrado na CPR; null se não houver CPR."
+          }
+        },
+        "type": "object",
+        "required": [
+          "documento",
+          "tipoDocumento"
+        ],
+        "title": "Emitente"
+      },
+      "Erro": {
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "title": "Codigo",
+            "description": "Código Haklay estável, para tratamento automático.",
+            "examples": [
+              "HKL-400-01"
+            ]
+          },
+          "mensagem": {
+            "type": "string",
+            "title": "Mensagem",
+            "examples": [
+              "CPF ou CNPJ inválido"
+            ]
+          },
+          "detalhe": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detalhe",
+            "examples": [
+              "O dígito verificador de '123.456.789-00' não confere."
+            ]
+          },
+          "idSolicitacao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Idsolicitacao",
+            "examples": [
+              "7d1f4c2a-6b0e-4e5f-9a3c-2f8e1b9d0a11"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "codigo",
+          "mensagem"
+        ],
+        "title": "Erro"
+      },
+      "Evento": {
+        "properties": {
+          "tipoEvento": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipoevento"
+          },
+          "dataLiquidacao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataliquidacao"
+          }
+        },
+        "type": "object",
+        "title": "Evento"
+      },
+      "Filtros": {
+        "properties": {
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "a_vencer",
+                  "vencida"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "title": "Filtros"
+      },
+      "Garantia": {
+        "properties": {
+          "tipoGarantia": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipogarantia"
+          },
+          "descGarantia": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descgarantia"
+          },
+          "indicadorProcessoConstituicao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Indicadorprocessoconstituicao"
+          }
+        },
+        "type": "object",
+        "title": "Garantia"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Links": {
+        "properties": {
+          "atual": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Atual"
+          },
+          "primeira": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Primeira"
+          },
+          "anterior": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anterior"
+          },
+          "proxima": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proxima"
+          },
+          "ultima": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ultima"
+          }
+        },
+        "type": "object",
+        "title": "Links"
+      },
+      "Paginacao": {
+        "properties": {
+          "pagina": {
+            "type": "integer",
+            "title": "Pagina"
+          },
+          "tamanhoPagina": {
+            "type": "integer",
+            "title": "Tamanhopagina"
+          },
+          "totalRegistros": {
+            "type": "integer",
+            "title": "Totalregistros"
+          },
+          "totalPaginas": {
+            "type": "integer",
+            "title": "Totalpaginas"
+          },
+          "links": {
+            "$ref": "#/components/schemas/Links"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pagina",
+          "tamanhoPagina",
+          "totalRegistros",
+          "totalPaginas",
+          "links"
+        ],
+        "title": "Paginacao"
+      },
+      "Produto": {
+        "properties": {
+          "nomeProdutoCPR": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nomeprodutocpr"
+          },
+          "classeProdutoCPR": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classeprodutocpr"
+          },
+          "safraProdutoCPR": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Safraprodutocpr"
+          },
+          "caracteristicaProdutoCPR": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caracteristicaprodutocpr"
+          },
+          "quantidadeProdutoCPR": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quantidadeprodutocpr"
+          },
+          "unidadeMedidaProdutoCPR": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unidademedidaprodutocpr"
+          },
+          "formaAcondicionamentoProdutoCPR": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Formaacondicionamentoprodutocpr"
+          },
+          "situacaoProdutoCPR": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Situacaoprodutocpr"
+          },
+          "tipoProducaoProdutoCPR": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipoproducaoprodutocpr"
+          },
+          "areas": {
+            "items": {
+              "$ref": "#/components/schemas/Area"
+            },
+            "type": "array",
+            "title": "Areas",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "Produto"
+      },
+      "RespostaCprs": {
+        "properties": {
+          "solicitacao": {
+            "$ref": "#/components/schemas/Solicitacao"
+          },
+          "emitente": {
+            "$ref": "#/components/schemas/Emitente"
+          },
+          "resumo": {
+            "$ref": "#/components/schemas/Resumo"
+          },
+          "cprs": {
+            "items": {
+              "$ref": "#/components/schemas/CPR"
+            },
+            "type": "array",
+            "title": "Cprs"
+          },
+          "paginacao": {
+            "$ref": "#/components/schemas/Paginacao"
+          }
+        },
+        "type": "object",
+        "required": [
+          "solicitacao",
+          "emitente",
+          "resumo",
+          "cprs",
+          "paginacao"
+        ],
+        "title": "RespostaCprs",
+        "examples": [
+          {
+            "cprs": [
+              {
+                "codMunicipio": 5218805,
+                "codigoIdentificacaoCPR": "CPR2026000123456",
+                "codigoMoeda": "BRL",
+                "criterioCalculoJuros": "",
+                "dataEmissao": "2026-03-10",
+                "dataInicioPagamento": "2027-04-30",
+                "dataRegistro": "2026-03-12",
+                "dataVencimento": "2027-04-30",
+                "descIndice": "PREFIXADO",
+                "emissores": [
+                  {
+                    "cpfCnpjEmitenteCPR": "12345678909",
+                    "razaoSocial": "JOAO DA SILVA"
+                  },
+                  {
+                    "cpfCnpjEmitenteCPR": "98765432100",
+                    "razaoSocial": "MARIA APARECIDA DA SILVA"
+                  }
+                ],
+                "eventos": [
+                  {
+                    "dataLiquidacao": "2026-03-12",
+                    "tipoEvento": 1
+                  },
+                  {
+                    "dataLiquidacao": "2026-09-15",
+                    "tipoEvento": 3
+                  }
+                ],
+                "formaPagamento": "PARCELA_UNICA",
+                "garantias": [
+                  {
+                    "descGarantia": "PENHOR AGRICOLA DE PRIMEIRO GRAU SOBRE A SAFRA 2026/2027",
+                    "indicadorProcessoConstituicao": "N",
+                    "tipoGarantia": 1
+                  },
+                  {
+                    "descGarantia": "ALIENACAO FIDUCIARIA DE IMOVEL RURAL - MATRICULA 45.218",
+                    "indicadorProcessoConstituicao": "S",
+                    "tipoGarantia": 4
+                  }
+                ],
+                "indexador": "PRE",
+                "localEntregaCPR": "ARMAZEM GERAL AGRO CENTRO-OESTE - BR-060 KM 382, RIO VERDE/GO",
+                "origem": "CERC",
+                "prazoDocumento": 416,
+                "produtos": [
+                  {
+                    "areas": [
+                      {
+                        "cartorio": "CARTORIO DE REGISTRO DE IMOVEIS DE RIO VERDE/GO",
+                        "latitude": -17.7923,
+                        "longitude": -50.9192,
+                        "matricula": "45.218"
+                      },
+                      {
+                        "cartorio": "CARTORIO DE REGISTRO DE IMOVEIS DE RIO VERDE/GO",
+                        "latitude": -17.8011,
+                        "longitude": -50.9305,
+                        "matricula": "45.219"
+                      }
+                    ],
+                    "caracteristicaProdutoCPR": "UMIDADE MAX 14%, IMPUREZA MAX 1%",
+                    "classeProdutoCPR": "TIPO EXPORTACAO",
+                    "formaAcondicionamentoProdutoCPR": "GRANEL",
+                    "nomeProdutoCPR": "SOJA EM GRAOS",
+                    "quantidadeProdutoCPR": "12000",
+                    "safraProdutoCPR": "2026/2027",
+                    "situacaoProdutoCPR": "A_PRODUZIR",
+                    "tipoProducaoProdutoCPR": "PROPRIA",
+                    "unidadeMedidaProdutoCPR": "SC60KG"
+                  }
+                ],
+                "statusCPR": 1,
+                "statusCerc": 1,
+                "tipoCPR": "FISICA",
+                "uf": "GO",
+                "valorEmissao": "1560000.00"
+              },
+              {
+                "codMunicipio": 5218805,
+                "codigoIdentificacaoCPR": "CPR2025000098765",
+                "codigoMoeda": "BRL",
+                "criterioCalculoJuros": "EXPONENCIAL_252_DIAS_UTEIS",
+                "dataEmissao": "2025-08-20",
+                "dataInicioPagamento": "2026-04-15",
+                "dataRegistro": "2025-08-22",
+                "dataVencimento": "2026-10-15",
+                "descIndice": "CDI + 2,50% A.A.",
+                "emissores": [
+                  {
+                    "cpfCnpjEmitenteCPR": "12345678909",
+                    "razaoSocial": "JOAO DA SILVA"
+                  }
+                ],
+                "eventos": [
+                  {
+                    "dataLiquidacao": "2025-08-22",
+                    "tipoEvento": 1
+                  }
+                ],
+                "formaPagamento": "PARCELADO",
+                "garantias": [
+                  {
+                    "descGarantia": "AVAL DE TERCEIRO - MARIA APARECIDA DA SILVA",
+                    "indicadorProcessoConstituicao": "N",
+                    "tipoGarantia": 2
+                  }
+                ],
+                "indexador": "CDI",
+                "localEntregaCPR": "",
+                "origem": "CERC",
+                "prazoDocumento": 421,
+                "produtos": [
+                  {
+                    "areas": [
+                      {
+                        "cartorio": "CARTORIO DE REGISTRO DE IMOVEIS DE RIO VERDE/GO",
+                        "latitude": -17.8105,
+                        "longitude": -50.9411,
+                        "matricula": "45.220"
+                      }
+                    ],
+                    "caracteristicaProdutoCPR": "SEGUNDA SAFRA (SAFRINHA)",
+                    "classeProdutoCPR": "TIPO 1",
+                    "formaAcondicionamentoProdutoCPR": "GRANEL",
+                    "nomeProdutoCPR": "MILHO EM GRAOS",
+                    "quantidadeProdutoCPR": "8500",
+                    "safraProdutoCPR": "2025/2026",
+                    "situacaoProdutoCPR": "EM_FORMACAO",
+                    "tipoProducaoProdutoCPR": "PROPRIA",
+                    "unidadeMedidaProdutoCPR": "SC60KG"
+                  }
+                ],
+                "statusCPR": 2,
+                "statusCerc": 1,
+                "tipoCPR": "FINANCEIRA",
+                "uf": "GO",
+                "valorEmissao": "480000.00"
+              }
+            ],
+            "emitente": {
+              "documento": "12345678909",
+              "nome": "JOAO DA SILVA",
+              "tipoDocumento": "CPF"
+            },
+            "paginacao": {
+              "links": {
+                "atual": "/cpr/v1/emitentes/12345678909/cprs?pagina=1&tamanhoPagina=50",
+                "primeira": "/cpr/v1/emitentes/12345678909/cprs?pagina=1&tamanhoPagina=50",
+                "ultima": "/cpr/v1/emitentes/12345678909/cprs?pagina=1&tamanhoPagina=50"
+              },
+              "pagina": 1,
+              "tamanhoPagina": 50,
+              "totalPaginas": 1,
+              "totalRegistros": 2
+            },
+            "resumo": {
+              "moeda": "BRL",
+              "possuiPosicaoAberta": true,
+              "proximoVencimento": "2027-04-30",
+              "quantidadeAVencer": 1,
+              "quantidadeCprs": 2,
+              "quantidadeVencidas": 1,
+              "valorAVencer": 1560000.0,
+              "valorTotal": 2040000.0,
+              "valorVencido": 480000.0
+            },
+            "solicitacao": {
+              "ambiente": "producao",
+              "dataHora": "2026-12-02T14:35:08-03:00",
+              "filtros": {},
+              "fonte": "CERC",
+              "id": "7d1f4c2a-6b0e-4e5f-9a3c-2f8e1b9d0a11"
+            }
+          }
+        ]
+      },
+      "RespostaErro": {
+        "properties": {
+          "erro": {
+            "$ref": "#/components/schemas/Erro"
+          }
+        },
+        "type": "object",
+        "required": [
+          "erro"
+        ],
+        "title": "RespostaErro"
+      },
+      "Resumo": {
+        "properties": {
+          "possuiPosicaoAberta": {
+            "type": "boolean",
+            "title": "Possuiposicaoaberta"
+          },
+          "quantidadeCprs": {
+            "type": "integer",
+            "title": "Quantidadecprs"
+          },
+          "quantidadeAVencer": {
+            "type": "integer",
+            "title": "Quantidadeavencer"
+          },
+          "quantidadeVencidas": {
+            "type": "integer",
+            "title": "Quantidadevencidas"
+          },
+          "valorTotal": {
+            "type": "number",
+            "title": "Valortotal",
+            "description": "Soma do valor de emissão, em reais."
+          },
+          "valorAVencer": {
+            "type": "number",
+            "title": "Valoravencer"
+          },
+          "valorVencido": {
+            "type": "number",
+            "title": "Valorvencido"
+          },
+          "proximoVencimento": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proximovencimento",
+            "description": "Vencimento futuro mais próximo (AAAA-MM-DD)."
+          },
+          "moeda": {
+            "type": "string",
+            "title": "Moeda",
+            "default": "BRL"
+          }
+        },
+        "type": "object",
+        "required": [
+          "possuiPosicaoAberta",
+          "quantidadeCprs",
+          "quantidadeAVencer",
+          "quantidadeVencidas",
+          "valorTotal",
+          "valorAVencer",
+          "valorVencido"
+        ],
+        "title": "Resumo"
+      },
+      "Solicitacao": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "Identificador único da consulta (igual ao cabeçalho X-Request-Id)."
+          },
+          "dataHora": {
+            "type": "string",
+            "title": "Datahora",
+            "description": "Data e hora da resposta (ISO 8601, com fuso)."
+          },
+          "ambiente": {
+            "type": "string",
+            "enum": [
+              "sandbox",
+              "producao"
+            ],
+            "title": "Ambiente"
+          },
+          "fonte": {
+            "type": "string",
+            "const": "CERC",
+            "title": "Fonte",
+            "default": "CERC"
+          },
+          "filtros": {
+            "$ref": "#/components/schemas/Filtros"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "dataHora",
+          "ambiente",
+          "filtros"
+        ],
+        "title": "Solicitacao"
+      },
+      "Status": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status"
+          },
+          "versao": {
+            "type": "string",
+            "title": "Versao"
+          },
+          "cerc": {
+            "type": "object",
+            "title": "Cerc",
+            "description": "Se a integração com a registradora está configurada neste servidor."
+          },
+          "dataHora": {
+            "type": "string",
+            "title": "Datahora"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "versao",
+          "cerc",
+          "dataHora"
+        ],
+        "title": "Status"
+      },
+      "Token": {
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "title": "Access Token",
+            "description": "Token de acesso (JWT). Envie em `Authorization: Bearer <token>`."
+          },
+          "token_type": {
+            "type": "string",
+            "const": "Bearer",
+            "title": "Token Type",
+            "default": "Bearer"
+          },
+          "expires_in": {
+            "type": "integer",
+            "title": "Expires In",
+            "description": "Validade em segundos.",
+            "examples": [
+              3600
+            ]
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope",
+            "examples": [
+              "cpr.consulta"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "access_token",
+          "expires_in",
+          "scope"
+        ],
+        "title": "Token"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBasic": {
+        "type": "http",
+        "scheme": "basic"
+      },
+      "OAuth2 (client credentials)": {
+        "type": "oauth2",
+        "flows": {
+          "clientCredentials": {
+            "scopes": {
+              "cpr.consulta": "Consultar CPRs por emitente"
+            },
+            "tokenUrl": "https://cpr-api.haklay.com.br/oauth/v1/token"
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Autenticação",
+      "description": "OAuth 2.0 — client credentials"
+    },
+    {
+      "name": "CPR",
+      "description": "Consulta de CPRs por emitente (CPF ou CNPJ)"
+    },
+    {
+      "name": "Status",
+      "description": "Situação do serviço"
+    }
+  ]
+}

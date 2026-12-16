@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consulta de CPR — Haklay API</title>
+<meta name="description" content="API Haklay de Consulta de CPR: exposição em Cédulas de Produto Rural por CPF ou CNPJ, com dados de registradora autorizada pelo Banco Central.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --navy: #0E2132; --navy-2: #16314a; --gold: #E7B838; --terracota: #9D4921; --bg: #FBFAF9;
+  --text: #1c1c1c; --muted: #5f6873; --border: #e4e1db; --soft: #f4f1ec; --ok: #2e7d32;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: "Noto Sans", sans-serif; font-size: 16px; line-height: 1.6; }
+a { color: var(--terracota); }
+code { font-family: Consolas, "Cascadia Mono", monospace; font-size: .88em; background: var(--soft); padding: .1em .35em; border-radius: 4px; color: #4a2a17; }
+
+/* Topo */
+.topo { background: var(--navy); position: sticky; top: 0; z-index: 50; border-bottom: 3px solid var(--gold); }
+.topo .in { max-width: 1120px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 24px; }
+.topo img { height: 26px; display: block; }
+.topo nav { margin-left: auto; display: flex; gap: 22px; }
+.topo nav a { color: rgba(255,255,255,.78); text-decoration: none; font-size: 14px; font-weight: 500; }
+.topo nav a:hover, .topo nav a.ativo { color: var(--gold); }
+
+/* Hero */
+.hero { background: var(--navy); color: #fff; overflow: hidden; position: relative; }
+.hero .in { max-width: 1120px; margin: 0 auto; padding: 72px 24px 80px; position: relative; z-index: 1; }
+.hero .kicker { color: var(--gold); text-transform: uppercase; letter-spacing: 3px; font-size: 12.5px; font-weight: 600; }
+.hero h1 { font-size: clamp(34px, 5vw, 52px); line-height: 1.08; margin: 12px 0 18px; letter-spacing: -.5px; }
+.hero p.lead { font-size: 18.5px; color: rgba(255,255,255,.8); max-width: 640px; margin: 0 0 28px; }
+.ctas { display: flex; gap: 12px; flex-wrap: wrap; }
+.btn { display: inline-block; padding: 12px 22px; border-radius: 6px; font-weight: 600; font-size: 15px; text-decoration: none; transition: transform .15s, opacity .15s; }
+.btn:hover { transform: translateY(-1px); }
+.btn-ouro { background: var(--gold); color: var(--navy); }
+.btn-linha { border: 1px solid rgba(255,255,255,.35); color: #fff; }
+.selos { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 30px; }
+.selos span { font-size: 12.5px; border: 1px solid rgba(231,184,56,.45); color: rgba(255,255,255,.85); padding: 4px 12px; border-radius: 999px; }
+.hero .arco { position: absolute; right: -180px; top: -120px; width: 620px; height: 620px; border-radius: 50%; border: 1px solid rgba(231,184,56,.16); }
+.hero .arco.b { right: -260px; top: -200px; width: 820px; height: 820px; border-color: rgba(255,255,255,.05); }
+
+/* Seções */
+section.s { max-width: 1120px; margin: 0 auto; padding: 64px 24px 8px; }
+.s h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 2.6px; color: var(--terracota); margin: 0 0 8px; }
+.s h3.titulo { font-size: 28px; line-height: 1.2; color: var(--navy); margin: 0 0 14px; letter-spacing: -.3px; }
+.s p.sub { color: var(--muted); max-width: 720px; margin: 0 0 28px; }
+.grade { display: grid; gap: 18px; grid-template-columns: repeat(3, 1fr); }
+.card { background: #fff; border: 1px solid var(--border); border-top: 3px solid var(--gold); padding: 22px; border-radius: 4px; }
+.card .n { width: 30px; height: 30px; border-radius: 50%; background: var(--navy); color: var(--gold); font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 14px; margin-bottom: 10px; }
+.card h4 { margin: 0 0 6px; color: var(--navy); font-size: 17px; }
+.card p { margin: 0; color: var(--muted); font-size: 14.5px; }
+
+/* Código com abas */
+.codigo { background: var(--navy); border-radius: 8px; overflow: hidden; border-top: 3px solid var(--gold); }
+.abas { display: flex; gap: 2px; background: var(--navy-2); padding: 6px 8px 0; }
+.abas button { background: none; border: none; color: rgba(255,255,255,.6); font: 600 13px "Noto Sans"; padding: 8px 14px; cursor: pointer; border-radius: 6px 6px 0 0; }
+.abas button.ativo { background: var(--navy); color: var(--gold); }
+.abas .copiar { margin-left: auto; color: rgba(255,255,255,.7); }
+.codigo pre { margin: 0; padding: 20px 22px; color: #e9edf2; font: 13.5px/1.6 Consolas, "Cascadia Mono", monospace; overflow-x: auto; white-space: pre; }
+.codigo pre[hidden] { display: none; }
+.k { color: #f3cf6b; } .st { color: #a8d4a0; } .cm { color: #8a9aab; }
+
+/* Tabelas */
+table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--border); font-size: 14.5px; }
+th { background: var(--navy); color: var(--gold); text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; padding: 10px 14px; }
+td { padding: 10px 14px; border-top: 1px solid var(--border); vertical-align: top; }
+td code { white-space: nowrap; }
+.duas { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.aviso { border-left: 4px solid var(--gold); background: #fffaf0; padding: 14px 18px; margin: 18px 0 0; font-size: 14.5px; }
+
+/* Referência (Scalar) */
+#referencia-wrap { margin-top: 64px; border-top: 1px solid var(--border); background: #fff; }
+#referencia-wrap .cab { max-width: 1120px; margin: 0 auto; padding: 48px 24px 8px; }
+footer { background: var(--navy); color: rgba(255,255,255,.65); font-size: 13.5px; }
+footer .in { max-width: 1120px; margin: 0 auto; padding: 26px 24px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+footer a { color: var(--gold); text-decoration: none; }
+
+@media (max-width: 820px) {
+  .grade, .duas { grid-template-columns: 1fr; }
+  .topo nav { gap: 14px; }
+  .hero .in { padding: 48px 16px 56px; }
+  section.s { padding: 48px 16px 8px; }
+  table { font-size: 13.5px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn { transition: none; } }
+</style>
+</head>
+<body>
+
+<header class="topo"><div class="in">
+  <a href="index.html"><img src="haklay_logo_branco.png" alt="Haklay"></a>
+  <nav>
+    <a href="index.html">Início</a>
+    <a href="score.html">Score de Crédito</a>
+    <a href="cpr.html" class="ativo">Consulta de CPR</a>
+  </nav>
+</div></header>
+
+<div class="hero">
+  <div class="arco b"></div><div class="arco"></div>
+  <div class="in">
+    <div class="kicker">Haklay API · Consulta de CPR</div>
+    <h1>A exposição em CPR de um produtor,<br>em uma chamada.</h1>
+    <p class="lead">Informe um CPF ou CNPJ e receba as Cédulas de Produto Rural registradas em registradora autorizada pelo Banco Central:
+      quantas são, quanto valem, o que está a vencer ou vencido, produtos, safras e garantias.</p>
+    <div class="ctas">
+      <a class="btn btn-ouro" href="#comecar">Começar a integrar</a>
+      <a class="btn btn-linha" href="#referencia">Referência da API</a>
+    </div>
+    <div class="selos"><span>Dados de registradora</span><span>OAuth 2.0</span><span>Sandbox sem custo</span><span>CNPJ alfanumérico</span><span>v0.9 · prévia</span></div>
+  </div>
+</div>
+
+<section class="s" id="como-funciona">
+  <h2>Como funciona</h2>
+  <h3 class="titulo">Uma credencial, um endereço, um formato.</h3>
+  <p class="sub">O seu sistema chama apenas a Haklay. A Haklay consulta a registradora autorizada pelo Banco
+    Central, organiza o resultado e devolve um resumo pronto junto com o detalhe de cada cédula.</p>
+  <div class="grade">
+    <div class="card"><div class="n">1</div><h4>Receba sua credencial</h4><p>A Haklay envia um <code>client_id</code> por e-mail e o <code>client_secret</code> por um canal separado.</p></div>
+    <div class="card"><div class="n">2</div><h4>Obtenha um token</h4><p>Troque a credencial por um token de acesso válido por 1 hora (OAuth 2.0 client credentials).</p></div>
+    <div class="card"><div class="n">3</div><h4>Consulte</h4><p>Envie o CPF ou CNPJ e receba o resumo da exposição e a lista de CPRs, paginada.</p></div>
+  </div>
+</section>
+
+<section class="s" id="comecar">
+  <h2>Começar</h2>
+  <h3 class="titulo">Sua primeira consulta em dois passos</h3>
+  <p class="sub">Endereço da API: <code>https://cpr-api.haklay.com.br</code>. Use a credencial de <strong>sandbox</strong>
+    para testar sem custo, com dados fictícios.</p>
+  <div class="codigo">
+    <div class="abas" role="tablist">
+      <button class="ativo" data-aba="curl" role="tab">curl</button>
+      <button data-aba="python" role="tab">Python</button>
+      <button data-aba="js" role="tab">JavaScript</button>
+      <button class="copiar" id="copiar-codigo" type="button">Copiar</button>
+    </div>
+<pre data-codigo="curl"><span class="cm"># 1. Token (vale 1 hora)</span>
+<span class="k">curl</span> -X POST https://cpr-api.haklay.com.br/oauth/v1/token \
+  -u <span class="st">"SEU_CLIENT_ID:SEU_CLIENT_SECRET"</span> \
+  -d <span class="st">"grant_type=client_credentials&amp;scope=cpr.consulta"</span>
+
+<span class="cm"># 2. Consulta (CPF ou CNPJ sem máscara)</span>
+<span class="k">curl</span> <span class="st">"https://cpr-api.haklay.com.br/cpr/v1/emitentes/12345678909/cprs"</span> \
+  -H <span class="st">"Authorization: Bearer SEU_TOKEN"</span></pre>
+<pre data-codigo="python" hidden><span class="k">import</span> requests
+
+BASE = <span class="st">"https://cpr-api.haklay.com.br"</span>
+token = requests.post(<span class="st">f"{BASE}/oauth/v1/token"</span>, auth=(CLIENT_ID, CLIENT_SECRET),
+                      data={<span class="st">"grant_type"</span>: <span class="st">"client_credentials"</span>, <span class="st">"scope"</span>: <span class="st">"cpr.consulta"</span>}).json()[<span class="st">"access_token"</span>]
+
+r = requests.get(<span class="st">f"{BASE}/cpr/v1/emitentes/12345678909/cprs"</span>,
+                 headers={<span class="st">"Authorization"</span>: <span class="st">f"Bearer {token}"</span>},
+                 params={<span class="st">"status"</span>: <span class="st">"a_vencer"</span>})
+resumo = r.json()[<span class="st">"resumo"</span>]   <span class="cm"># quantidades, valores, próximo vencimento</span></pre>
+<pre data-codigo="js" hidden><span class="k">const</span> BASE = <span class="st">"https://cpr-api.haklay.com.br"</span>;
+<span class="k">const</span> { access_token } = <span class="k">await</span> (<span class="k">await</span> fetch(<span class="st">`${BASE}/oauth/v1/token`</span>, {
+  method: <span class="st">"POST"</span>,
+  headers: { Authorization: <span class="st">"Basic "</span> + btoa(<span class="st">`${CLIENT_ID}:${CLIENT_SECRET}`</span>) },
+  body: <span class="k">new</span> URLSearchParams({ grant_type: <span class="st">"client_credentials"</span>, scope: <span class="st">"cpr.consulta"</span> }),
+})).json();
+
+<span class="k">const</span> dados = <span class="k">await</span> (<span class="k">await</span> fetch(<span class="st">`${BASE}/cpr/v1/emitentes/12345678909/cprs`</span>, {
+  headers: { Authorization: <span class="st">`Bearer ${access_token}`</span> },
+})).json();   <span class="cm">// chame do seu servidor: nunca exponha o client_secret no navegador</span></pre>
+  </div>
+</section>
+
+<section class="s" id="ambientes">
+  <h2>Ambientes e sandbox</h2>
+  <h3 class="titulo">Teste à vontade antes de ir para produção</h3>
+  <div class="duas">
+    <div>
+      <p class="sub" style="margin-bottom:14px;">O endereço é o mesmo; o que muda é a credencial.</p>
+      <table>
+        <tr><th>Credencial</th><th>Resultado</th></tr>
+        <tr><td><code>hk_sbx_…</code> Sandbox</td><td>Dados fictícios, sem custo e sem consultar a registradora</td></tr>
+        <tr><td><code>hk_prd_…</code> Produção</td><td>Consultas reais na registradora</td></tr>
+      </table>
+    </div>
+    <div>
+      <p class="sub" style="margin-bottom:14px;">Documentos de teste no sandbox:</p>
+      <table>
+        <tr><th>Documento</th><th>Resultado</th></tr>
+        <tr><td><code>123.456.789-09</code></td><td>2 CPRs (1 a vencer, 1 vencida)</td></tr>
+        <tr><td><code>11.222.333/0001-81</code></td><td>Sem CPR (lista vazia)</td></tr>
+        <tr><td>Terminado em <code>00</code></td><td>Simula registradora indisponível (502)</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="s" id="erros">
+  <h2>Erros e boas práticas</h2>
+  <h3 class="titulo">Respostas previsíveis, códigos estáveis</h3>
+  <p class="sub">Todo erro vem no formato <code>{"erro": {"codigo", "mensagem", "detalhe", "idSolicitacao"}}</code>.</p>
+  <table>
+    <tr><th>HTTP</th><th>Código</th><th>Quando</th><th>O que fazer</th></tr>
+    <tr><td>400</td><td><code>HKL-400-01</code></td><td>CPF ou CNPJ inválido</td><td>Corrigir o documento</td></tr>
+    <tr><td>400</td><td><code>HKL-400-02</code></td><td>Parâmetro inválido</td><td>Ver o campo <code>detalhe</code></td></tr>
+    <tr><td>401</td><td><code>HKL-401-01</code> / <code>-02</code></td><td>Token ausente, inválido ou expirado</td><td>Obter novo token</td></tr>
+    <tr><td>401</td><td><code>HKL-401-03</code></td><td>client_id ou client_secret incorretos</td><td>Conferir credencial</td></tr>
+    <tr><td>403</td><td><code>HKL-403-01</code></td><td>Sem permissão ou contrato inativo</td><td>Falar com a Haklay</td></tr>
+    <tr><td>429</td><td><code>HKL-429-01</code></td><td>Limite de chamadas por minuto</td><td>Aguardar o <code>Retry-After</code></td></tr>
+    <tr><td>502</td><td><code>HKL-502-01</code></td><td>Registradora indisponível no momento</td><td>Repetir com espera progressiva</td></tr>
+  </table>
+  <div class="aviso"><strong>Boas práticas:</strong> reutilize o token até perto do vencimento · guarde o
+    <code>X-Request-Id</code> de cada resposta para o suporte · nunca coloque o <code>client_secret</code> em
+    código de navegador ou aplicativo · consulte apenas documentos com finalidade e base legal adequadas (LGPD).</div>
+</section>
+
+<div id="referencia-wrap">
+  <div class="cab" id="referencia">
+    <h2 style="font-size:13px;text-transform:uppercase;letter-spacing:2.6px;color:var(--terracota);margin:0 0 8px;">Referência</h2>
+    <h3 class="titulo" style="font-size:28px;color:var(--navy);margin:0;">Endpoints, parâmetros e respostas</h3>
+  </div>
+  <div id="app"></div>
+</div>
+
+<footer><div class="in">
+  <span>© Haklay · Plataforma de soluções para avaliação de risco de crédito rural</span>
+  <a href="https://www.haklay.com.br">www.haklay.com.br</a>
+</div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.82.1"></script>
+<script>
+  // Abas de código
+  document.querySelectorAll(".abas [data-aba]").forEach(b => b.addEventListener("click", () => {
+    document.querySelectorAll(".abas [data-aba]").forEach(x => x.classList.toggle("ativo", x === b));
+    document.querySelectorAll("pre[data-codigo]").forEach(p => p.hidden = p.dataset.codigo !== b.dataset.aba);
+  }));
+  document.getElementById("copiar-codigo").addEventListener("click", async (e) => {
+    const visivel = document.querySelector("pre[data-codigo]:not([hidden])");
+    try { await navigator.clipboard.writeText(visivel.innerText); e.target.textContent = "✓ Copiado"; }
+    catch (err) { e.target.textContent = "Selecione e copie"; }
+    setTimeout(() => e.target.textContent = "Copiar", 1600);
+  });
+
+  // Referência interativa (Scalar), a partir da especificação exportada da API
+  Scalar.createApiReference("#app", {
+    url: "openapi-cpr.json",
+    theme: "default",
+    layout: "modern",
+    hideDarkModeToggle: true,
+    forceDarkModeState: "light",
+    hideClientButton: true,
+    showDeveloperTools: "never",
+    showToolbar: "never",
+    agent: { disabled: true },
+    hideModels: false,
+    defaultHttpClient: { targetKey: "shell", clientKey: "curl" },
+    customCss: `
+      .scalar-app { --scalar-font: "Noto Sans", sans-serif; --scalar-color-accent: #9D4921;
+        --scalar-sidebar-color-active: #9D4921; --scalar-color-1: #0E2132; }
+      .light-mode { --scalar-background-1: #ffffff; --scalar-background-2: #FBFAF9; --scalar-color-accent: #9D4921; }
+    `,
+  });
+</script>
+</body>
+</html>
