@@ -179,7 +179,7 @@ resumo = r.json()[<span class="st">"resumo"</span>]   <span class="cm"># quantid
       <p class="sub" style="margin-bottom:14px;">O endereço é o mesmo; o que muda é a credencial.</p>
       <table>
         <tr><th>Credencial</th><th>Resultado</th></tr>
-        <tr><td><code>hk_sbx_…</code> Sandbox</td><td>Dados fictícios, sem custo e sem consultar a registradora</td></tr>
+        <tr><td><code>hk_sbx_…</code> Sandbox</td><td>Dados fictícios, sem custo e sem consultar a registradora — disponível 24 horas por dia</td></tr>
         <tr><td><code>hk_prd_…</code> Produção</td><td>Consultas reais na registradora</td></tr>
       </table>
     </div>
@@ -206,6 +206,9 @@ resumo = r.json()[<span class="st">"resumo"</span>]   <span class="cm"># quantid
     <tr><td>401</td><td><code>HKL-401-01</code> / <code>-02</code></td><td>Token ausente, inválido ou expirado</td><td>Obter novo token</td></tr>
     <tr><td>401</td><td><code>HKL-401-03</code></td><td>client_id ou client_secret incorretos</td><td>Conferir credencial</td></tr>
     <tr><td>403</td><td><code>HKL-403-01</code></td><td>Sem permissão ou contrato inativo</td><td>Falar com a Haklay</td></tr>
+    <tr><td>403</td><td><code>HKL-403-02</code></td><td>Ambiente (sandbox ou produção) não liberado no contrato</td><td>Falar com a Haklay</td></tr>
+    <tr><td>403</td><td><code>HKL-403-03</code></td><td>Sem vigência de consumo ativa</td><td>Falar com a Haklay</td></tr>
+    <tr><td>403</td><td><code>HKL-403-04</code></td><td>Limite de CPFs/CNPJs da vigência atingido (reconsultar um documento já consultado na vigência continua liberado)</td><td>Falar com a Haklay</td></tr>
     <tr><td>429</td><td><code>HKL-429-01</code></td><td>Limite de chamadas por minuto</td><td>Aguardar o <code>Retry-After</code></td></tr>
     <tr><td>502</td><td><code>HKL-502-01</code></td><td>Registradora indisponível no momento</td><td>Repetir com espera progressiva</td></tr>
   </table>

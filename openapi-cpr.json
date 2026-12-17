@@ -145,7 +145,7 @@
           "CPR"
         ],
         "summary": "Consultar as CPRs de um CPF ou CNPJ",
-        "description": "Devolve as CPRs em que o documento aparece como emitente ou coemitente, registradas em registradora autorizada.\n\n- Emitente sem CPR → **200** com `cprs: []` e resumo zerado.\n- Registradora indisponível → **502** (`HKL-502-01`); pode repetir a chamada em seguida.\n- No **sandbox**: `123.456.789-09` traz o exemplo da documentação; `11.222.333/0001-81` não tem CPR;\n  documento terminado em `00` simula registradora indisponível.",
+        "description": "Devolve as CPRs em que o documento aparece como emitente ou coemitente, registradas em registradora autorizada.\n\n- Emitente sem CPR → **200** com `cprs: []` e resumo zerado.\n- Registradora indisponível → **502** (`HKL-502-01`); pode repetir a chamada em seguida.\n- Controle de consumo → **403**: ambiente não liberado no contrato (`HKL-403-02`), sem vigência ativa\n  (`HKL-403-03`) ou limite de CPFs/CNPJs da vigência atingido (`HKL-403-04`). Reconsultar um documento\n  já consultado na vigência não consome saldo.\n- No **sandbox**: `123.456.789-09` traz o exemplo da documentação; `11.222.333/0001-81` não tem CPR;\n  documento terminado em `00` simula registradora indisponível.",
         "operationId": "consultar_cprs_cpr_v1_emitentes__cpfCnpj__cprs_get",
         "security": [
           {
@@ -249,7 +249,7 @@
             }
           },
           "403": {
-            "description": "Sem o escopo cpr.consulta ou contrato inativo (HKL-403-01)",
+            "description": "Sem o escopo cpr.consulta ou contrato inativo (HKL-403-01); ambiente não liberado (HKL-403-02); sem vigência de consumo ativa (HKL-403-03); limite da vigência atingido (HKL-403-04)",
             "content": {
               "application/json": {
                 "schema": {
